@@ -32,10 +32,11 @@ keep behavior identical to what was already tested.
      addresses and small POIs (shops, restaurants).
   3. OpenStreetMap's Nominatim — free, no key, used automatically if Baidu
      isn't configured or doesn't find a match.
-  All three happen server-side in `app/api/geocode/route.js`. Either way, the
-  pin can still be dragged afterward to fine-tune — geocoding isn't always
-  pixel-perfect, especially for small/obscure spots. "Place it on the map
-  instead" is always there as a fully manual fallback.
+  All three happen server-side in `app/api/geocode/route.js`. Geocoding isn't
+  always pixel-perfect, especially for small/obscure spots — "Place it on the
+  map instead" is always there as a fully manual fallback. Pins aren't
+  draggable on the map itself (deliberately — see below); re-open Edit and
+  use Locate again, or "place it on the map instead," to move one.
 
 ## One-time Supabase setup
 

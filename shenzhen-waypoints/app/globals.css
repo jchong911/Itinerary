@@ -381,11 +381,10 @@
     border:2px solid var(--surface-2);
     box-shadow:0 3px 10px var(--shadow);
     display:flex;align-items:center;justify-content:center;
-    cursor:grab;
+    cursor:pointer;
     transform-origin:bottom center;
     animation:pinIn 0.25s ease-out;
   }
-  .pin:active{cursor:grabbing;}
   .pin span{
     transform:rotate(45deg);
     font-family:Bahnschrift,"DIN Alternate",sans-serif;

@@ -63,11 +63,6 @@ export function initApp() {
     return res.data.map(rowToPlace);
   }
 
-  async function persistPosition(place){
-    var res = await supabase.from("places").update({ x: place.x, y: place.y }).eq("id", place.id);
-    if (res.error) showToast("Couldn't save the new pin position.", "error");
-  }
-
   function randomId(){
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
@@ -172,7 +167,7 @@ export function initApp() {
       pin.style.top = p.y + "%";
       pin.setAttribute("aria-label", p.name);
       pin.innerHTML = "<span>" + cat.letter + "</span>";
-      attachPinDrag(pin, p);
+      pin.addEventListener("click", function(){ openDetail(p.id); });
       layer.appendChild(pin);
     });
   }
@@ -312,8 +307,9 @@ export function initApp() {
 
   // Unified pointer handling for the map background: one pointer down+drag
   // pans (or, while placing a pin, a tap-without-drag places it); two
-  // pointers down pinch-zooms. Pins themselves attach their own pointerdown
-  // handler (attachPinDrag) and are excluded here via e.target.closest(".pin").
+  // pointers down pinch-zooms. Pins are excluded via e.target.closest(".pin")
+  // — they're plain click targets, not draggable (repositioning only happens
+  // deliberately, via Edit -> Locate or "place it on the map instead").
   var activePointers = new Map();
   var dragState = null;
   var lastPinchDist = null;
@@ -379,7 +375,7 @@ export function initApp() {
         var pos = screenToPercent(e.clientX, e.clientY);
         stopPlacing();
         state.modalCoords = pos;
-        setLocateStatus("Placed on the map ✓ — drag the pin after saving to fine-tune.", "located");
+        setLocateStatus("Placed on the map ✓", "located");
         clearLocateResults();
         modalOverlay.classList.add("open");
       }
@@ -401,42 +397,6 @@ export function initApp() {
     else if(document.getElementById("confirmOverlay").classList.contains("open")) closeConfirm();
     else if(document.getElementById("detailPanel").classList.contains("open")) closeDetail();
   });
-
-  /* ---------------- Pin dragging (reposition) ---------------- */
-  function attachPinDrag(pinEl, place){
-    var startX, startY, moved;
-    pinEl.addEventListener("pointerdown", function(e){
-      e.preventDefault();
-      e.stopPropagation();
-      startX = e.clientX; startY = e.clientY; moved = false;
-      pinEl.setPointerCapture(e.pointerId);
-
-      function onMove(ev){
-        var dx = ev.clientX - startX, dy = ev.clientY - startY;
-        if(Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-        if(moved){
-          var pos = screenToPercent(ev.clientX, ev.clientY);
-          pinEl.style.left = pos.x + "%";
-          pinEl.style.top = pos.y + "%";
-          place._pendingX = pos.x;
-          place._pendingY = pos.y;
-        }
-      }
-      function onUp(){
-        pinEl.removeEventListener("pointermove", onMove);
-        pinEl.removeEventListener("pointerup", onUp);
-        if(moved){
-          place.x = place._pendingX;
-          place.y = place._pendingY;
-          persistPosition(place);
-        } else {
-          openDetail(place.id);
-        }
-      }
-      pinEl.addEventListener("pointermove", onMove);
-      pinEl.addEventListener("pointerup", onUp);
-    });
-  }
 
   /* ---------------- Detail panel ---------------- */
   var detailPanel = document.getElementById("detailPanel");
@@ -564,7 +524,7 @@ export function initApp() {
   }
   function applyLocatedCoords(lat, lng, label){
     state.modalCoords = projectLatLng(lat, lng);
-    setLocateStatus("Located" + (label ? ": " + label : "") + " ✓ — drag the pin after saving to fine-tune.", "located");
+    setLocateStatus("Located" + (label ? ": " + label : "") + " ✓", "located");
     clearLocateResults();
   }
 
@@ -684,7 +644,7 @@ export function initApp() {
     document.getElementById("fBaidu").value = p.baiduUrl || "";
     document.getElementById("fDesc").value = p.description || "";
     document.getElementById("fLocateQuery").value = "";
-    setLocateStatus("Already placed on the map — drag the pin to fine-tune, or use Locate to move it.", "located");
+    setLocateStatus("Already placed on the map — use Locate, or “Place it on the map instead”, to move it.", "located");
     clearLocateResults();
     renderDistRows();
     renderShotGrid();
